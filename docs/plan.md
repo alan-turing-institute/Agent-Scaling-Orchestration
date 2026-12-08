@@ -27,7 +27,9 @@ Literature notes, each with sources:
 | L2 | The 35B alone, thinking off, X1 settings | Done | Team beats it on maths, physics and 3 tool tasks; n.s. elsewhere; ~10× tokens |
 | Frontier | Claude Sonnet via headless Claude Code, fold 0, 1 sample | Done; **not to be rerun** (usage) | Beats every open configuration on all 8 benchmarks with far fewer output tokens |
 | X4 | Solve first, then escalate (35B thinking off answers first) | Live calls done 2026-11-14; fold-fitted rules and results tab pending | Its own judgement plus a 35B-on review: 83.6% → 85.4% at 1.6× compute; always passing on to the 35B on reaches 90.1% at 7.5× |
-| Delegation | Division of labour on tool tasks (includes the old X5) | Not started | — |
+| 35B samples | The 35B alone: thinking off s0–s4, thinking on s0–s2, hard and tool pools, X0 settings | Done 2026-11-18 | Its own majority vote matches the team on hard questions at about half the tokens; see below |
+| Controls | Self-MoA, A3 (blank / other-question inputs, hard), B7 (the same on tool tasks) | **Running since 2026-12-08** on both Sparks | — |
+| Delegation | Division of labour on tool tasks (includes the old X5) | Not started; proposed for a later paper | — |
 
 ### The matched-compute check that sets the framing
 
@@ -51,6 +53,33 @@ X0 already has the 35B with **thinking on at the long limit**, which is the orch
 - **On Finance-Agent the team loses clearly.**
 - **L2's thinking-off comparison overstated the team's value.**
 
+### Self-consistency of the 35B alone (2026-11-18)
+
+Hard pool, 780 questions. maj@k is averaged over every k-subset of the samples; X0 settings (30,720 tokens off, 81,920 on). The team is the X1 orchestrator + team, averaged over its 3 samples.
+
+| Arm | Accuracy | Δ vs team | 95% CI | Tokens vs team |
+|---|---|---|---|---|
+| Orchestrator + team | 87.9% | — | — | 1× |
+| 35B off, 1 sample | 84.9% | −3.0 | — | about 0.1× |
+| 35B off, maj@5 | 87.6% | −0.3 | [−2.0, +1.3] | 0.55× |
+| 35B on, 1 sample | 90.1% | +2.2 | — | about 0.7× |
+| 35B on, maj@3 | 91.4% | +3.5 | [+2.1, +5.0] | 2.2× |
+
+Tool pool. BrowseComp-Plus votes over the judge's answer fingerprints (no-answer samples abstain); Finance-Agent uses Universal Self-Consistency (the 35B, thinking off, picks the most consistent answer). WorkBench and Plancraft end in environment states, not answers, so only "any of k right" (pass@k, an upper bound) is given.
+
+| Benchmark | Team | 35B on, 1 sample | 35B off, maj@5 | 35B on, maj@3 | 35B on, pass@3 |
+|---|---|---|---|---|---|
+| BrowseComp-Plus | **58.7%** | 46.3% | 50.0% | 53.0% | 57.0% |
+| Finance-Agent | 54.7% | 64.7% | 78.0% | **84.0%** | 88.0% |
+| WorkBench | 90.3% | 79.0% | — | — | 90.0% |
+| Plancraft | 69.3% | 65.0% | — | — | 74.0% |
+
+- **On reasoning questions the team's gain is self-consistency.** The 35B's own vote matches it at half the tokens; thinking on beats it.
+- **BrowseComp-Plus is the one clean team win:** the team beats even "any of 3" of the 35B thinking on.
+- **WorkBench ties with "any of 3"; Plancraft is below it.**
+- **On Finance-Agent the team is 30 points below the 35B's own vote.** It needs an explanation (which worker the orchestrator copies, whether it drops its own search).
+- **Framing A's headline no longer holds.** The paper's open question is now whether the tool-task gains come from the team's reports or from the orchestrator re-running the task: Self-MoA, A3 and B7 decide it (running).
+
 ## 2. The paper
 
 **Novelty.**
@@ -61,20 +90,17 @@ X0 already has the 35B with **thinking on at the long limit**, which is the orch
   - frontier > all (Kim et al.).
 - The contested question is whether reading a team of weaker models helps a stronger model. The literature disagrees (MoA vs 2610.15897 vs Kim et al.), so a careful, compute-matched answer is publishable either way.
 
-**Framing A (recommended).**
-> Across six reasoning and four tool domains, a 35B model reading a fixed team of small specialists beats its own thinking-off answer on half the domains. Against its own thinking-on answer at similar tokens, it gains only on tool tasks where its own attempt is weak. Persona prompts add nothing. A frontier model alone beats every open configuration at a fraction of the tokens.
+**Recommended framing (2026-12-08; the user to confirm): teams vs thinking.** A compute-matched test of training-free orchestration of small specialist models. It keeps B's cost-accounted spine and A's "when does it help?" question:
 
-It answers "when does it help?" by domain, with the mechanism ablations (§4) and the division-of-labour experiment (§5).
+1. **Core claim (supported now).** At matched tokens, $ and FLOPs, letting the orchestrator sample or think beats having it read a team, on all six reasoning domains. Persona selection, persona prompts and topology add nothing (E1, E2).
+2. **Tool-task carve-out (decided by the running controls).** Workers' episodes carry information from the environment that the orchestrator does not find itself. This holds only if the team beats Self-MoA (the 35B reading its own samples) and beats the orchestrator with blank or other-task reports (A3, B7).
+   - If it holds: a positive "when does it help" result on tool tasks.
+   - If not: a clean negative paper, which is still publishable given the disagreement between Mixture-of-Agents and Kim et al.
+3. **The cheaper alternatives.** Selective escalation (X4), and a frontier model as the reference point in $.
 
-**Framing B (fallback).** A cost-accounted reality check on training-free orchestration of small open models:
-- persona selection ≈ random;
-- topology ≈ vote;
-- specialist teams recover part of the oracle headroom, but no more than letting the orchestrator think;
-- one frontier model beats all of them.
-
-This suits NeurIPS Datasets & Benchmarks or an ACL Findings evidence paper.
-
-Choose between A and B once the matched-compute baselines (§3) are in.
+**Superseded.**
+- **Framing A**'s headline ("beats its own thinking-off answer on half the domains") is explained by self-consistency.
+- **Framing B** remains the fallback if the controls remove the tool-task carve-out. It suits NeurIPS Datasets & Benchmarks or an ACL Findings evidence paper.
 
 ## 3. Baselines
 
@@ -85,10 +111,10 @@ All run on our pool; no published numbers transfer.
 | Team majority vote | Plurality of workers' answers, seeded tie-break | Have |
 | Best worker | Chosen per benchmark **on the training folds**; hindsight only as an upper bound | Hindsight only |
 | 35B alone, thinking off | X1 settings | Have (L2) |
-| 35B alone, thinking on, long limit | X0 settings | Have, 1 sample |
-| 35B self-consistency maj@k, thinking off and on | k swept to bracket the team's tokens. Estimate maj@k by averaging over subsets of a larger sample pool. | Missing |
+| 35B alone, thinking on, long limit | X0 settings | Have, 3 samples |
+| 35B self-consistency maj@k, thinking off and on | k ≤ 5 off, ≤ 3 on, averaged over k-subsets; tool pool by answer vote (BrowseComp-Plus) and USC (Finance-Agent) | Have (§1) |
 | Universal Self-Consistency / judge-pick | The 35B picks one worker's answer from the same summaries | Missing |
-| Self-MoA | The 35B orchestrator reads 4 of its own samples instead of the team's | Missing |
+| Self-MoA | The 35B orchestrator reads 4 of its own samples (L2, thinking off, X1 settings: s0–s3) instead of the team's | Running |
 | Cascade and kNN router over the pool | Thresholds and routers fit on the training folds | Missing |
 | Symbolic-MoE (optional) | The closest published training-free method on our hard benchmarks: per-question expert recruitment plus an aggregator | Missing; live runs |
 | Frontier | Sonnet fold 0; state model id, effort, harness, date; compare in $ | Have (subset) |
@@ -111,7 +137,7 @@ Most are replays over saved stage-1 worker answers: only the orchestrator is rer
    - B6: which worker the orchestrator copies.
    - K\* (the predecessor paper's diversity measure) of each team against its gain: links the paper to its predecessor.
 2. **Orchestrator calls only.**
-   - A3: blank, other-question and all-wrong inputs. This is the "is it just re-solving?" control; no prior paper ran it.
+   - A3: blank, other-question and all-wrong inputs. This is the "is it just re-solving?" control; no prior paper ran it. Blank and other-question are running; for all-wrong, first read the questions where every worker was already wrong.
    - A4: input order. Workers are always shown personas first and specialists last, so position is confounded with type; this one is required.
    - A6: a 4B orchestrator (L1).
    - A7: leave-one-out, personas-only and specialists-only, and the strongest member removed.
@@ -121,10 +147,10 @@ Most are replays over saved stage-1 worker answers: only the orchestrator is rer
    - A5: answer only, summary, or full response (L4, needs a 131k serve).
    - L10: the orchestrator picks each specialist's thinking mode per task (stage 1 has both modes).
 3. **New generation.**
-   - The 35B samples for maj@k and Self-MoA.
+   - The 35B samples for maj@k (done) and Self-MoA (a 4th L2 sample, running).
    - L3: solo runs of the specialists' other bases (Gemma-E4B, Ministral-3B-Instruct), so each fine-tune is compared with its own base.
    - L9: larger thinking cap for the specialists.
-   - B7: orchestrator episodes with no reports, the re-run control for the tool-task gains.
+   - B7: orchestrator episodes with blank reports or another task's reports, the re-run control for the tool-task gains (running; it reruns episodes, so it sits here rather than under orchestrator calls).
    - B4: adversarial and weak members.
    - B9: extra rounds (low priority).
 
@@ -227,7 +253,7 @@ If no worker beats the 35B at any sub-step, delegation can only add cost. That w
 - No training of our own ([ADR-0003](adr/0003-no-training-of-our-own.md)).
 - **Sampling (Q40).** Vendor-recommended, never below T 0.1. Each result set states its settings.
 - **Splits.** X0's 5 folds, stratified by source, split seed 0. Every learned baseline, and the CV-chosen best worker, is fit on the training folds only.
-- **Answer matrix.** Every agent × question × k. k = 3 for thinking-off agents; thinking-on agents have 1 sample so far.
+- **Answer matrix.** Every agent × question × k. k = 3 for thinking-off agents; the 35B has 5 thinking-off and 3 thinking-on samples at X0 settings and 4 thinking-off at X1 settings (L2 s0–s3); other thinking-on agents have 1.
 - **No more pool building.** The pool is X1's agents plus the 35B; new models only as baselines (e.g. an open frontier-class model). Our vLLM image is 0.21: text-only Qwen3.5/3.6 checkpoints need a wrapper or vLLM ≥ 0.27.
 - **Debate** is dropped (5× vote's tokens for +0.5 points).
 - **Web search.** Finance-Agent reaches only SEC, Wikipedia and Wikidata, through machine-wide rate locks. Run it on one box at a time.
@@ -236,22 +262,27 @@ If no worker beats the 35B at any sub-step, delegation can only add cost. That w
 ## 9. Compute and order of work
 
 - **GPU, two Sparks.**
-  - The 35B samples for maj@k and Self-MoA take several days per box.
-  - Each orchestrator-call ablation is about one stage-2 pass, roughly half a day per box.
+  - The 35B samples took 2.5 days on both boxes (done).
+  - Each orchestrator-call ablation is one stage-2 arm: about 20 minutes per fold and sample for all ten teams, so about 5 hours per box for 5 folds × 3 samples.
   - The independent judge is one regrade pass.
   - The delegation pilot needs two models served at once.
 - **Claude usage.**
   - Further Sonnet coverage needs a decision.
   - The hard set costs about $1.60 a fold; the tool set about $70 a fold, almost all of it BrowseComp-Plus.
   - A local open frontier-class model (e.g. gpt-oss-120b, which fits one Spark) is an alternative bridge.
-- **Serving note.** The 35B orchestrator server froze silently 6 times during long thinking-on reviews in X4, with prefix caching on. Relaunching it with `--no-enable-prefix-caching` was proposed and awaits the user's decision.
-- **Order.**
-  1. Analysis-only items and the statistics.
-  2. The 35B maj@k / Self-MoA samples (decides framing A or B).
-  3. Orchestrator-call ablations.
-  4. The delegation pilot.
-  5. The independent judge.
+- **Serving note.** The 35B froze silently 6 times during X4's long thinking-on reviews with prefix caching on. The 35B samples ran with `--no-enable-prefix-caching` (approved 2026-11-16) and never froze. Stage 2 (`x1_serve.sh`, thinking off) still serves with prefix caching on, as X1 did, so the controls match the headline run.
+- **Running now (2026-12-08).** `scripts/x1_controls.sh`, branch `experiments/x1-controls`, one served 35B per box:
+  - spark-6695: a 4th L2 sample (s3), then Self-MoA for every team but T8, then blank inputs for every team but T8. It holds the L2 tool-task traces that the orchestrator reads.
+  - sparkie12: other-question inputs for all ten teams, blank for T8, L2 T8 s3, then Self-MoA for T8. Finance-Agent runs here only (rate locks).
+  - Results go to `data-claude/x1-teams/stage2/{selfmoa,headline-blank,headline-other-question}/`. Each row also keeps the real team's answers and vote, so it pairs question by question with the headline.
+- **Order from here.**
+  1. Self-MoA, A3 and B7 (running): they decide the tool-task carve-out (§2).
+  2. The independent judge for BrowseComp-Plus and Finance-Agent, since both headline tool results rest on the 35B grading itself.
+  3. The Finance-Agent gap (B6, which worker is copied), USC / judge-pick over the team, the CV-chosen best worker and A4 order.
+  4. Statistics (clustered paired bootstrap, Holm) and one cost table per arm (tokens, $, FLOPs, wall-clock).
+  5. A7, A8 and A6 ablations; X4 rules fit on the training folds.
   6. Frontier coverage, if approved.
+  7. Delegation (§5) is proposed for a later paper, not this one.
 
 ## 10. Earlier plans: what was kept
 
