@@ -16,7 +16,7 @@ from bare_model_baseline import SUMMARY_INSTRUCTION, matches_sources, question_p
 from benchmarks.base import Prediction, local_root
 from expert_personas import EXPERT_PERSONAS
 from judge import DEFERRED, DeferredJudge, regrade
-from x1_hub import summary_handoff, team_workers
+from x1_hub import arm_name, donors, summary_handoff, team_workers
 from x1_plan import command, load_config, runs, workers
 
 SUFFIX = ' Make sure to state your final answer choice in curly brackets at the very end of your response, just like: "{final answer: (A)}".'
@@ -114,6 +114,20 @@ def test_summary_handoff():
     assert fell_back and handed.startswith("...") and handed.endswith("Final answer: (no readable answer)")
     _, fell_back = summary_handoff("work\nSummary:   \n", Prediction("3", True))
     assert fell_back  # an empty summary is not a summary
+
+
+def test_controls():
+    ns = lambda **kw: SimpleNamespace(**{"modes": "headline", "inputs": "team", "self_moa": None, **kw})
+    assert arm_name(ns()) == "headline"
+    assert arm_name(ns(inputs="blank")) == "headline-blank"
+    assert arm_name(ns(self_moa="data-claude/x1-l2")) == "selfmoa"
+    qids = ["a1", "a2", "a3", "b1", "b2", "c1"]
+    dataset_of = {"a1": "a", "a2": "a", "a3": "a", "b1": "b", "b2": "b", "c1": "c"}
+    d = donors(qids, dataset_of, seed=7)
+    assert set(d) == set(qids) and all(d[q] != q for q in qids)
+    assert all(dataset_of[d[q]] == dataset_of[q] for q in qids if q != "c1")  # c is alone: borrows elsewhere
+    assert sorted(d[q] for q in ("a1", "a2", "a3")) == ["a1", "a2", "a3"]  # a derangement, each shown once
+    assert d == donors(qids, dataset_of, seed=7)
 
 
 def test_local_root(tmp=Path("/tmp")):
